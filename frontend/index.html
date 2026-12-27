@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facial Recognition Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Facial Recognition Studio</h1>
+      <p>Add people from a few photos, then find them in a picture, a video or your webcam.</p>
+    </div>
+    <p id="status" class="status" role="status">Connecting to the server</p>
+  </header>
+
+  <div id="offline-help" class="offline" hidden>
+    <strong>The server is not running.</strong>
+    Open Command Prompt in the project folder, activate the virtual environment, then run
+    <code>python -m uvicorn backend.main:app --reload</code>
+    This page connects by itself once the server is ready.
+  </div>
+
+  <main class="work">
+    <!-- Left: recognition -->
+    <section class="recognise" aria-labelledby="recognise-title">
+      <div class="recognise-head">
+        <h2 id="recognise-title">Recognise faces</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab active" role="tab" aria-selected="true" data-panel="photo-panel">Photo</button>
+          <button class="tab" role="tab" aria-selected="false" data-panel="video-panel">Video</button>
+          <button class="tab" role="tab" aria-selected="false" data-panel="camera-panel">Webcam</button>
+        </div>
+      </div>
+
+      <!-- Photo -->
+      <div id="photo-panel" class="panel" role="tabpanel">
+        <div class="stage">
+          <canvas id="photo-canvas" hidden></canvas>
+          <label id="photo-drop" class="drop">
+            <input type="file" id="photo-file" accept="image/*" />
+            <strong>Choose a photo</strong>
+            <span>or drop one here. Faces are recognised straight away.</span>
+          </label>
+        </div>
+        <div class="bar">
+          <p id="photo-msg" class="msg" role="status"></p>
+          <button id="photo-again" class="btn" hidden>Choose another photo</button>
+        </div>
+        <ul id="photo-results" class="results"></ul>
+      </div>
+
+      <!-- Video -->
+      <div id="video-panel" class="panel" role="tabpanel" hidden>
+        <div class="stage">
+          <video id="video-out" controls hidden></video>
+          <label id="video-drop" class="drop">
+            <input type="file" id="video-file" accept="video/*" />
+            <strong>Choose a video</strong>
+            <span>or drop one here. Short clips finish faster.</span>
+          </label>
+        </div>
+        <div class="bar">
+          <p id="video-msg" class="msg" role="status"></p>
+          <button id="video-again" class="btn" hidden>Choose another video</button>
+        </div>
+        <dl id="video-stats" class="stats" hidden>
+          <div><dt>People found</dt><dd id="video-people"></dd></div>
+          <div><dt>Frames processed</dt><dd id="video-frames"></dd></div>
+          <div><dt>Average speed</dt><dd id="video-fps"></dd></div>
+        </dl>
+      </div>
+
+      <!-- Webcam -->
+      <div id="camera-panel" class="panel" role="tabpanel" hidden>
+        <div class="stage">
+          <video id="camera" autoplay playsinline muted hidden></video>
+          <canvas id="camera-canvas" class="overlay" hidden></canvas>
+          <button id="camera-start" class="drop">
+            <strong>Start webcam</strong>
+            <span>Your browser will ask for permission first.</span>
+          </button>
+        </div>
+        <div class="bar">
+          <p id="camera-msg" class="msg" role="status"></p>
+          <button id="camera-stop" class="btn" hidden>Stop webcam</button>
+        </div>
+        <ul id="camera-results" class="results"></ul>
+      </div>
+    </section>
+
+    <!-- Right: people -->
+    <aside class="people" aria-labelledby="people-title">
+      <h2 id="people-title">People</h2>
+      <ul id="people-list" class="people-list"></ul>
+
+      <form id="add-form">
+        <h3>Add a person</h3>
+        <label for="add-name">Full name</label>
+        <input type="text" id="add-name" autocomplete="off" required />
+
+        <label for="add-files">Photos</label>
+        <input type="file" id="add-files" accept="image/*" multiple required />
+        <p class="hint">Use 3 to 5 clear photos, facing the camera, with only that person in them.</p>
+        <div id="add-preview" class="preview"></div>
+
+        <button type="submit" id="add-btn" class="btn primary">Add person</button>
+        <p id="add-msg" class="msg" role="status"></p>
+      </form>
+    </aside>
+  </main>
+
+  <section class="model" aria-labelledby="model-title">
+    <div class="model-text">
+      <h2 id="model-title">How the model decides</h2>
+      <p>The network turns every face into 128 numbers. Two photos of the same person should land close together, and two different people far apart. If the distance to the nearest person is below <b class="limit">the limit</b>, the app shows that name. Otherwise it says Unknown.</p>
+      <p>It was trained from scratch on LFW with triplet loss and tested on 1,200 pairs of photos from 336 people it had never seen.</p>
+      <p class="caution">Treat a name as a suggestion. In the project's tests, strangers were often matched to someone in the list, so a smaller distance is safer than one close to the limit.</p>
+    </div>
+    <table>
+      <caption>Test results for pairs of faces</caption>
+      <tr><th scope="row">AUC</th><td>0.8648</td></tr>
+      <tr><th scope="row">Accuracy</th><td>79.67%</td></tr>
+      <tr><th scope="row">Different people accepted as the same</th><td>21.17%</td></tr>
+      <tr><th scope="row">Same person rejected</th><td>19.50%</td></tr>
+    </table>
+    <figure>
+      <img src="../plots/distance_distributions.png" alt="Histogram of distances. Most same-person pairs fall below the 0.913 limit and most different-person pairs above it, with some overlap." />
+      <figcaption>Distances for same-person and different-person pairs. The overlap is where mistakes happen.</figcaption>
+    </figure>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

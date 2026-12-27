@@ -1,0 +1,18 @@
+# Web app
+fastapi
+uvicorn
+python-multipart
+
+# Model
+torch
+torchvision
+
+# Images (OpenCV must stay below 5: version 5 removed CascadeClassifier, which backend/main.py uses)
+opencv-python<5
+numpy
+pillow
+
+# Only for the training, testing and plotting scripts in src/
+matplotlib
+scikit-learn
+tqdm
